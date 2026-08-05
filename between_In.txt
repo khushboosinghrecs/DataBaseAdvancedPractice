@@ -1,0 +1,115 @@
+BETWEEN
+    What?
+        - BETWEEN checks whether a value lies within a range.
+        - It is inclusive, meaning both start and end values are included.
+
+    Equivalent
+        BETWEEN a AND b is same as:
+        >= a AND <= b
+
+    Example:
+        SELECT *
+        FROM products
+        WHERE price BETWEEN 1000 AND 5000;
+
+    NOT BETWEEN
+        - Excludes values inside the range.
+        - Equivalent:
+          < lower_bound OR > upper_bound
+
+    TIMESTAMP Trap
+        - Avoid BETWEEN with TIMESTAMP values.
+        - It includes both boundary values.
+        - It may include unwanted records at the end timestamp.
+
+    Best Practice for TIMESTAMP
+        Use half-open interval:
+            >= start_time
+            < end_time
+
+    Example:
+        SELECT *
+        FROM orders
+        WHERE created_at >= '2026-01-01'
+        AND created_at < '2026-02-01';
+
+    Benefits:
+        - Prevents overlapping time ranges.
+        - Avoids missing or duplicate records.
+
+    Interview Takeaway
+        - Use BETWEEN for numeric ranges and DATE columns.
+        - Use >= start and < end for TIMESTAMP columns.
+
+
+IN
+    What?
+        - IN checks whether a value matches any value from a list.
+
+    Equivalent
+        IN ('A', 'B', 'C') is same as:
+        = 'A' OR = 'B' OR = 'C'
+
+    Example:
+        SELECT *
+        FROM employees
+        WHERE department IN ('IT', 'HR', 'Sales');
+
+    Use Cases
+        - Replace multiple OR conditions.
+        - Match values from a subquery.
+        - Works with strings, numbers, dates, and subqueries.
+
+    Interview Takeaway
+        - Prefer IN over long chains of OR.
+        - Improves readability and query maintenance.
+
+
+NOT IN
+    What?
+        - NOT IN excludes values present in a list.
+
+    Example:
+        SELECT *
+        FROM employees
+        WHERE department NOT IN ('IT', 'HR');
+
+    NULL Trap
+        - If a subquery used with NOT IN returns even one NULL,
+          the condition becomes UNKNOWN.
+        - Query may return no rows.
+
+    Why?
+        NOT IN internally works like:
+
+        value <> A
+        AND value <> B
+        AND value <> NULL
+
+        Any comparison with NULL returns UNKNOWN.
+
+        WHERE clause only returns rows where condition is TRUE.
+
+    Safe Alternatives
+        1. Use NOT EXISTS (Recommended)
+            - Handles NULL values safely.
+
+        Example:
+            SELECT *
+            FROM users u
+            WHERE NOT EXISTS
+            (
+                SELECT 1
+                FROM banned_users b
+                WHERE b.user_id = u.id
+            );
+
+        2. Filter NULL values inside subquery:
+
+            WHERE column IS NOT NULL
+
+    Interview Takeaway
+        - IN works correctly even if subquery contains NULL.
+        - NOT IN is not NULL-safe.
+        - Prefer NOT EXISTS for subqueries.
+```

@@ -1,0 +1,94 @@
+select * is problematic in production code.
+
+1. Schema changes: Adding/removing columns can silently break application code.
+    if someone adds a column to the table, your query's result set changes shape without any modification to your code. Application code expecting 5 columns suddenly gets 6.
+2. Performance: Fetches unnecessary data (e.g., large JSONB/BLOB columns), increasing I/O and network usage.
+3. Ambiguous joins: Returns duplicate column names (e.g., country from multiple tables), making results harder to use.
+
+When SELECT * Is Acceptable
+1. In EXISTS subqueries, the database never actually reads the columns. It only checks whether at least one row matches:
+    SELECT u.username
+    FROM users u
+    WHERE EXISTS (
+        SELECT *
+        FROM streams s
+        WHERE s.user_id = u.user_id
+    );
+
+SELECT(What to return)
+FROM(Which table)
+WHERE(Filter rows)
+GROUP BY(Aggregate)
+HAVING(Filter groups)
+ORDER BY(Sort)
+LIMIT(Cap results)
+
+SQL Query Execution Order
+SQL is written SELECT first but runs FROM first, watch each clause execute in order.
+
+    5. SELECT country, COUNT(*) AS plays
+    1. FROM streams
+    2. WHERE duration_listened >= 30
+    3. GROUP BY country
+    4. HAVING COUNT(*) >= 2
+    6. ORDER BY plays DESC
+    7. LIMIT 2
+
+**Why SQL Execution Order Matters**
+
+1. Why aliases don't work in `WHERE`
+    SELECT duration_seconds / 60.0 AS minutes
+    FROM tracks
+    WHERE minutes > 4;      -- ❌ Error
+
+    SELECT duration_seconds / 60.0 AS minutes
+    FROM tracks
+    WHERE duration_seconds / 60.0 > 4; -- ✅ Correct
+
+    * `WHERE` executes **before** `SELECT`.
+    * Aliases are created only during the `SELECT` step.
+    * Therefore, aliases are **not available** inside `WHERE`.
+
+2. Why aliases work in `ORDER BY`
+
+    SELECT title, duration_seconds / 60.0 AS minutes
+    FROM tracks
+    ORDER BY minutes DESC;
+
+    `ORDER BY` executes **after** `SELECT`.
+    By then, the alias (`minutes`) already exists.
+    Therefore, aliases **can be used** in `ORDER BY`.
+
+3. Why aggregate functions don't work in `WHERE`
+    SELECT album_id, COUNT(*) AS track_count
+    FROM tracks
+    WHERE COUNT(*) > 2;      -- ❌ Error
+
+    SELECT album_id, COUNT(*) AS track_count
+    FROM tracks
+    GROUP BY album_id
+    HAVING COUNT(*) > 2;    -- ✅ Correct
+
+    * `WHERE` executes **before** `GROUP BY`.
+    * Aggregates like `COUNT()`, `SUM()`, and `AVG()` don't exist yet.
+    * Use `HAVING`, which executes **after** `GROUP BY`, to filter aggregated results.
+
+    SELECT album_id,
+        COUNT(*) AS track_count,
+        ROUND(AVG(duration_seconds) / 60.0, 1) AS avg_minutes
+            FROM tracks
+            WHERE duration_seconds > 150
+            GROUP BY album_id
+            HAVING COUNT(*) >= 2
+            ORDER BY avg_minutes DESC
+            LIMIT 3;
+
+|S  | Clause                         | What Happens                                                                                                                          |
+| --| --------------------------     | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 | `FROM tracks`                  | Read all rows from the `tracks` table.                                                                                                |
+| 2 | `WHERE duration_seconds > 150` | Keep only tracks longer than 150 seconds.                                                                                         |
+| 3 | `GROUP BY album_id`            | Group the remaining tracks by `album_id`.                                                                                             |
+| 4 | `HAVING COUNT(*) >= 2`         | Keep only albums that have at least 2 tracks after filtering.                                                                     |
+| 5 | `SELECT`                       | Compute the output columns:<br>• `album_id`<br>• `COUNT(*) AS track_count`<br>• `ROUND(AVG(duration_seconds)/60.0, 1) AS avg_minutes` |
+| 6 | `ORDER BY avg_minutes DESC`    | Sort albums by average duration (minutes) in descending order.                                                                    |
+| 7 | `LIMIT 3`                      | Return only the top 3 albums**.                                                                                                     |

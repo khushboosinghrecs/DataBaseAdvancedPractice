@@ -1,0 +1,147 @@
+LIKE
+    What?
+        - LIKE is used to search string values using patterns.
+        - It uses wildcard characters for matching.
+
+    Wildcards
+        % — Matches zero or more characters.
+        Example: 'Sun%'  (matches Sun, Sunrise, Sunflower)
+
+    _ — Matches exactly one character.
+        Example: '_an'  (matches can, fan, van)
+
+    Syntax
+        SELECT *
+        FROM table_name
+        WHERE column LIKE pattern;
+
+    Prefix Matching (Starts With)
+        - Finds values starting with specific text.
+    Example:
+        SELECT *
+        FROM tracks
+        WHERE title LIKE 'Sun%';
+
+    Suffix Matching (Ends With)
+        - Finds values ending with specific text.
+    Example:
+        SELECT *
+        FROM tracks
+        WHERE title LIKE '%e';
+
+    Substring Matching (Contains)
+        - Finds values containing text anywhere.
+    Example:
+        SELECT *
+        FROM tracks
+        WHERE title LIKE '%night%'; "The night moon", "night mare"
+
+    Single Character Matching
+        - _ matches exactly one character.
+    Example:
+        SELECT *
+        FROM users
+        WHERE username LIKE '_an';
+
+    Combining Wildcards
+    Example:
+        SELECT *
+        FROM users
+        WHERE username LIKE '____%';
+    Meaning: first 4 characters can be anything; remaining characters are optional.
+
+    Case Sensitivity
+    PostgreSQL: LIKE is case-sensitive.
+    Example:
+        SELECT *
+        FROM tracks
+        WHERE title LIKE '%Night%';
+    Matches: Late Night Drive
+    Does not match: midnight sun
+
+    Case-insensitive search:
+    SELECT *
+    FROM tracks
+    WHERE title ILIKE '%night%';
+
+    Database Differences
+    - PostgreSQL: LIKE is case-sensitive; use ILIKE for case-insensitive.
+    - MySQL: LIKE is usually case-insensitive.
+    - SQL Server: behavior depends on collation.
+
+ESCAPE Clause
+    Used to search actual % or _ characters; without ESCAPE they are wildcards.
+    Example:
+        SELECT *
+        FROM users
+        WHERE username LIKE '%50\%%' ESCAPE '\\';
+    Matches: ian_50%off
+
+    Escaping underscore:
+        SELECT *
+        FROM users
+        WHERE username LIKE '%\_%' ESCAPE '\\';
+    Matches: test_user_1
+
+    NOT LIKE
+        Returns rows where pattern does not match.
+    Example:
+        SELECT *
+        FROM artists
+        WHERE name NOT LIKE 'The%';
+
+    NULL Behavior
+        - LIKE with NULL returns UNKNOWN; NULL values are excluded from LIKE/NOT LIKE results.
+    Example:
+        SELECT *
+        FROM artists
+        WHERE country LIKE 'U%';
+
+    SIMILAR TO
+    PostgreSQL pattern-matching operator; more powerful than LIKE and supports regex-like features.
+    Example:
+        SELECT *
+        FROM artists
+        WHERE name SIMILAR TO 'The%|%Waves';
+
+    POSIX Regular Expressions
+    Operators:
+        ~   — Case-sensitive regex match.
+        ~*  — Case-insensitive regex match.
+        !~  — Case-sensitive NOT regex match.
+        !~* — Case-insensitive NOT regex match.
+    Example:
+        SELECT *
+        FROM tracks
+        WHERE title ~* 'sun';
+
+    LIKE vs Regex
+        Simple search: LIKE
+        Case-insensitive search: ILIKE
+        Multiple patterns: SIMILAR TO / Regex
+        Complex patterns: ~ or ~*
+        Cross-database support: LIKE
+
+    Performance Considerations
+    Good:
+        SELECT *
+        FROM tracks
+        WHERE title LIKE 'Sun%';  -- can use index, faster
+
+    Bad:
+        SELECT *
+        FROM tracks
+        WHERE title LIKE '%sun%';  -- cannot efficiently use B-Tree index; may require full table scan
+
+    Alternatives for Large Searches
+        - pg_trgm + GIN Index — substring and fuzzy search
+        - Full Text Search — natural language search
+        - Expression Index on LOWER(column) — case-insensitive search
+
+Interview Takeaway
+    - LIKE is used for pattern matching.
+    - % matches zero or more characters.
+    - _ matches exactly one character.
+    - Use ILIKE for case-insensitive matching in PostgreSQL.
+    - Avoid leading % on large tables because it hurts performance.
+    - Use regex for complex pattern matching.

@@ -1,0 +1,1 @@
+insert into artists (artist_id, name, country, verifeid) values(1, 'nova', 'US', true);

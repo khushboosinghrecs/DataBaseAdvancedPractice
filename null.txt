@@ -1,0 +1,125 @@
+```text
+NULL
+
+What?
+- NULL represents missing, unknown, or undefined values.
+- NULL is not equal to 0, empty string, or FALSE.
+
+Example:
+    SELECT *
+    FROM users
+    WHERE country = NULL;
+
+Result:
+- Does not work because NULL cannot be compared using `=`.
+
+Three-Valued Logic
+SQL conditions can return: TRUE, FALSE, or UNKNOWN. Any comparison with NULL returns UNKNOWN.
+Example:
+    NULL = NULL  -- Result: UNKNOWN
+
+WHERE with NULL
+- `WHERE` returns only TRUE conditions; FALSE and UNKNOWN rows are excluded.
+
+IS NULL and IS NOT NULL
+- Use `IS NULL` to check missing values and `IS NOT NULL` to check existing values.
+Example:
+    SELECT *
+    FROM users
+    WHERE country IS NULL;
+
+AND / OR / NOT with NULL
+- TRUE AND UNKNOWN  -> UNKNOWN
+- FALSE AND UNKNOWN -> FALSE
+- UNKNOWN AND UNKNOWN -> UNKNOWN
+- TRUE OR UNKNOWN   -> TRUE
+- FALSE OR UNKNOWN  -> UNKNOWN
+- UNKNOWN OR UNKNOWN -> UNKNOWN
+- NOT TRUE  -> FALSE
+- NOT FALSE -> TRUE
+- NOT UNKNOWN -> UNKNOWN
+
+Example (AND):
+    SELECT *
+    FROM users
+    WHERE country = 'US' AND timezone = NULL;  -- timezone = NULL gives UNKNOWN
+
+Example (OR):
+    SELECT *
+    FROM users
+    WHERE country = 'US' OR country IS NULL;  -- correct way to include NULLs
+
+IS NOT DISTINCT FROM
+- Compares values treating NULL as equal.
+Example:
+    NULL IS NOT DISTINCT FROM NULL  -- Result: TRUE
+    SELECT *
+    FROM users u
+    JOIN streams s
+    ON u.country IS NOT DISTINCT FROM s.country;
+
+COALESCE
+- Returns the first non-NULL value.
+Syntax: `COALESCE(value1, value2, default_value)`
+Example:
+    SELECT name, COALESCE(country, 'Unknown') FROM users;  -- NULL country -> Unknown
+
+COALESCE in Calculations
+- Arithmetic with NULL returns NULL.
+Example:
+    100 - NULL  -- Result: NULL
+Solution:
+    SELECT amount - COALESCE(refund_amount, 0) FROM payments;
+
+NULLIF
+- Returns NULL if two values are equal; otherwise returns the first value.
+Syntax: `NULLIF(value1, value2)`
+Example:
+    SELECT NULLIF(10, 10);  -- Result: NULL
+Avoid division by zero:
+    SELECT total / NULLIF(count, 0) FROM sales;  -- converts division by zero into NULL
+
+NULL in Aggregations
+- `COUNT(*)` counts all rows; `COUNT(column)` ignores NULL values.
+- `SUM`, `AVG`, `MIN`, `MAX` ignore NULL values; NULL is not treated as zero.
+Example:
+    AVG(refund_amount)  -- calculates average only on non-NULL refunds
+To treat NULL as zero: `AVG(COALESCE(refund_amount, 0))`
+
+NULL in Sorting
+- Behavior differs by database:
+  - PostgreSQL: `ASC` -> NULL last, `DESC` -> NULL first
+  - MySQL / SQL Server: `ASC` -> NULL first, `DESC` -> NULL last
+Example:
+    SELECT * FROM users ORDER BY country NULLS LAST;
+
+NULL in Joins
+- NULL values do not match each other (NULL = NULL -> UNKNOWN).
+To match NULL values: `ON users.country IS NOT DISTINCT FROM streams.country`
+
+LEFT JOIN and NULL
+- `LEFT JOIN` creates NULL values when no matching row exists.
+Example:
+    SELECT u.name, s.stream_id
+    FROM users u
+    LEFT JOIN streams s ON u.id = s.user_id;
+Finding users without streams:
+    SELECT u.* FROM users u
+    LEFT JOIN streams s ON u.id = s.user_id
+    WHERE s.id IS NULL;
+
+NULL in DISTINCT and GROUP BY
+- `DISTINCT` treats NULL values as equal (multiple NULLs become one value).
+Example:
+    SELECT DISTINCT country FROM users;  -- Result: US, GB, NULL
+`GROUP BY`:
+    SELECT country, COUNT(*) FROM users GROUP BY country;  -- all NULL values are placed into one group
+
+Interview Takeaway
+- NULL means unknown, not zero or empty.
+- Never use `= NULL`; use `IS NULL`.
+- SQL uses three-valued logic: TRUE, FALSE, UNKNOWN.
+- Use `COALESCE` to replace NULL values and `NULLIF` to avoid division errors.
+- Aggregates ignore NULL except `COUNT(*)`.
+- NULL values do not match in joins; use `IS NOT DISTINCT FROM` for NULL-safe comparisons.
+```

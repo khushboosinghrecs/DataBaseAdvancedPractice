@@ -1,0 +1,250 @@
+ORDER BY
+    What?
+        - ORDER BY is used to sort query results.
+        - SQL does not guarantee row order without ORDER BY.
+        - Without ORDER BY, rows can appear in any order.
+    Syntax:
+        SELECT *
+        FROM table_name
+        ORDER BY column_name;
+
+
+Ascending and Descending
+    ASC:
+        - Default sorting order.
+        - Smallest to largest.
+        - A to Z.
+    DESC:
+        - Reverse sorting order.
+        - Largest to smallest.
+    Example:
+        SELECT *
+        FROM tracks
+        ORDER BY duration_seconds DESC;
+
+Sorting Multiple Columns
+
+    - Multiple columns can be used for sorting.
+    - First column is the primary sort.
+    - Next columns break ties.
+    Example:
+        SELECT *
+        FROM users
+        ORDER BY country ASC, signup_date DESC;
+
+    Meaning:
+        - Sort users by country.
+        - Within same country, sort by latest signup date first.
+
+
+Sorting by Column Position
+    - Can use SELECT column position in ORDER BY.
+    Example:
+        SELECT title, duration_seconds
+        FROM tracks
+        ORDER BY 2;
+
+    Meaning:
+        - Sort by second column (duration_seconds).
+
+    Best Practice:
+        - Prefer column names.
+        - ORDER BY position can become confusing after query changes.
+
+Sorting by Expressions
+
+    - ORDER BY can sort using calculated values.
+    Example:
+        SELECT title, duration_seconds
+        FROM tracks
+        ORDER BY duration_seconds / 60;
+    - Sorts by calculated minutes.
+
+Sorting by Alias
+    - ORDER BY can use aliases created in SELECT.
+    Example:
+        SELECT
+            title,
+            ROUND(duration_seconds / 60.0, 1) AS minutes
+        FROM tracks
+        ORDER BY minutes DESC;
+
+NULL Ordering
+    - Position of NULL values depends on database
+
+    MySQL / SQL Server:
+        ASC  -> NULL first
+        DESC -> NULL last
+
+LIMIT
+    What?
+        - LIMIT restricts the number of rows returned.
+    Example:
+        SELECT *
+        FROM tracks
+        ORDER BY duration_seconds DESC
+        LIMIT 5;
+
+    Use Case:
+        - Top N / Bottom N queries.
+
+    Example:
+
+        SELECT *
+        FROM products
+        ORDER BY price DESC
+        LIMIT 10;
+    Important:
+        - LIMIT without ORDER BY returns unpredictable rows.
+
+
+
+Handling Ties
+
+    Problem:
+
+        SELECT *
+        FROM tracks
+        ORDER BY duration_seconds
+        LIMIT 5;
+
+
+    - If multiple rows have same duration,
+      result order is not guaranteed.
+
+
+    Solution:
+
+        SELECT *
+        FROM tracks
+        ORDER BY duration_seconds, track_id
+        LIMIT 5;
+
+Logical processing order: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → OFFSET → LIMIT.
+OFFSET
+    What?
+        - OFFSET skips a number of rows before returning results.
+    Example:
+        SELECT *
+        FROM tracks
+        ORDER BY id
+        LIMIT 5 OFFSET 10;
+    Meaning:
+        - Skip first 10 rows.
+        - Return next 5 rows.
+
+    Pagination Formula:
+        OFFSET = (page_number - 1) * page_size
+    Example:
+        Page 3
+        Page size = 5
+        OFFSET = (3 - 1) * 5
+        OFFSET = 10
+
+FETCH FIRST
+    - SQL standard alternative to LIMIT.
+    Example:
+        SELECT *
+        FROM tracks
+        ORDER BY duration_seconds DESC
+        FETCH FIRST 5 ROWS ONLY;
+
+Database Differences
+    MySQL:
+        LIMIT
+        OFFSET
+    SQL Server:
+        TOP
+        OFFSET ... FETCH
+
+Example SQL Server:
+        SELECT TOP 5 *
+        FROM tracks
+        ORDER BY duration_seconds DESC;
+
+
+
+OFFSET Pagination Problem
+    Problem:
+        - OFFSET becomes slow for large pages.
+    Example:
+        Page 1000 with 20 rows:
+        OFFSET = 999 * 20
+        OFFSET = 19980
+
+    Database must:
+        - Sort all rows.
+        - Scan first 19980 rows.
+        - Discard them.
+        - Return required rows.
+
+    Result:
+        - Performance decreases as page number increases.
+
+Keyset Pagination
+    What?
+        - Alternative to OFFSET pagination.
+        - Uses the last seen value as a cursor.
+    Instead of:
+        Skip 10000 rows
+    Use:
+        Give rows after this value.
+
+Example:
+    First page:
+        SELECT *
+        FROM streams
+        ORDER BY stream_id DESC
+        LIMIT 5;
+
+    Next page:
+        SELECT *
+        FROM streams
+        WHERE stream_id < 16
+        ORDER BY stream_id DESC
+        LIMIT 5;
+
+Advantages:
+    - Faster for large datasets.
+    - Uses indexes efficiently.
+    - Same performance on page 2 or page 200.
+
+Keyset Pagination with Multiple Columns
+
+    - Required when sorting column is not unique.
+
+    Example:
+
+        SELECT *
+        FROM streams
+        WHERE
+        (started_at, stream_id) <
+        ('2024-03-04 10:00:00', 16)
+        ORDER BY started_at DESC, stream_id DESC
+        LIMIT 5;
+
+
+
+OFFSET vs Keyset
+
+    OFFSET:
+        - Simple implementation.
+        - Supports jumping to any page.
+        - Becomes slow for deep pages.
+
+
+    Keyset:
+        - Faster for large datasets.
+        - Best for infinite scroll and APIs.
+        - Cannot jump directly to random pages.
+
+
+
+Interview Takeaway
+
+    - Always use ORDER BY when order matters.
+    - ASC is default, DESC reverses order.
+    - Use LIMIT for top-N queries.
+    - Use OFFSET for simple pagination.
+    - OFFSET becomes slow at scale.
+    - Prefer keyset pagination for large datasets and APIs.

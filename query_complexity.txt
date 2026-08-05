@@ -1,0 +1,119 @@
+SQL Query Commands — Time Complexity & How They Work
+
+* **N = number of rows in table**
+* **M = number of rows after filtering**
+* **B-Tree Index = O(log N) search**
+* Without indexes → database usually scans rows → **O(N)**
+
+| SQL Command             | Example                               | Time Complexity (Without Index) | With Index   | How It Works                                     |
+| ----------------------- | ------------------------------------- | ------------------------------- | ------------ | ------------------------------------------------ |
+| SELECT                  | `SELECT * FROM users;`                | O(N)                            | O(N)         | Reads every row from table                       |
+| SELECT with WHERE       | `SELECT * FROM users WHERE id=10;`    | O(N)                            | O(log N)     | Searches matching rows                           |
+| SELECT specific columns | `SELECT name FROM users;`             | O(N)                            | O(N)         | Reads required columns                           |
+| DISTINCT                | `SELECT DISTINCT country FROM users;` | O(N)                            | O(N log N)   | Scan rows + remove duplicates using sorting/hash |
+| WHERE                   | `SELECT * FROM users WHERE age>20;`   | O(N)                            | O(log N)     | Filters rows                                     |
+| AND / OR conditions     | `WHERE age>20 AND city='NY'`          | O(N)                            | O(log N)     | Applies multiple filters                         |
+| IN                      | `WHERE id IN (1,2,3)`                 | O(N)                            | O(k log N)   | Searches multiple values                         |
+| NOT IN                  | `WHERE id NOT IN (1,2,3)`             | O(N)                            | Usually O(N) | Must check most rows                             |
+| BETWEEN                 | `WHERE age BETWEEN 20 AND 30`         | O(N)                            | O(log N + M) | Range scan using index                           |
+| LIKE 'abc%'             | `WHERE name LIKE 'A%'`                | O(N)                            | O(log N)     | Prefix search can use index                      |
+| LIKE '%abc%'            | `WHERE name LIKE '%A%'`               | O(N)                            | O(N)         | Cannot use normal index                          |
+| ORDER BY                | `ORDER BY salary`                     | O(N log N)                      | O(N)         | Sorts rows                                       |
+| GROUP BY                | `GROUP BY department`                 | O(N log N)                      | O(N)         | Groups rows using sorting/hash                   |
+| HAVING                  | `HAVING COUNT(*) > 5`                 | O(N)                            | O(N)         | Filters after grouping                           |
+| COUNT(*)                | `COUNT(*)`                            | O(N)                            | O(1)*        | Counts rows (depends on database optimization)   |
+| AVG/SUM/MAX/MIN         | `AVG(price)`                          | O(N)                            | O(N)         | Must read values                                 |
+| LIMIT                   | `LIMIT 10`                            | O(10)                           | O(10)        | Stops after required rows                        |
+| OFFSET                  | `LIMIT 10 OFFSET 100000`              | O(N)                            | O(N)         | Database skips rows                              |
+| JOIN                    | `INNER JOIN`                          | O(N*M)                          | O(N log M)   | Matches rows between tables                      |
+| INNER JOIN with index   | JOIN ON indexed column                | O(N log M)                      | O(N log M)   | Uses index lookup                                |
+| LEFT JOIN               | `LEFT JOIN`                           | O(N*M)                          | O(N log M)   | Keeps all rows from left table                   |
+| UNION                   | `SELECT ... UNION SELECT...`          | O(N+M log(N+M))                 | O(N+M)       | Combines and removes duplicates                  |
+| UNION ALL               | `UNION ALL`                           | O(N+M)                          | O(N+M)       | Combines without duplicate check                 |
+| EXISTS                  | `WHERE EXISTS(subquery)`              | O(N)                            | O(N log M)   | Stops when match found                           |
+| Subquery                | `SELECT WHERE id IN(subquery)`        | O(N*M)                          | Depends      | Executes inner query + outer query               |
+| INSERT                  | `INSERT INTO users VALUES()`          | O(1)                            | O(log N)     | Adds row, updates indexes                        |
+| UPDATE                  | `UPDATE users SET age=20`             | O(N)                            | O(log N + M) | Finds rows then updates                          |
+| DELETE                  | `DELETE FROM users WHERE id=1`        | O(N)                            | O(log N)     | Finds and removes row                            |
+
+DISTINCT Complexity (Important)
+
+Example:
+    sql
+    SELECT DISTINCT country
+    FROM users;
+        Step 1: Scan table
+                O(N)
+        Step 2: Store unique values
+                Hash → O(N)
+                Sort → O(N log N)
+        Total:
+        O(N) average
+        O(N log N) if sorting
+
+Multiple columns:
+sql
+SELECT DISTINCT country, city
+FROM users;
+
+Query Execution Order (Important Interview Topic)
+
+Actual order:
+    FROM
+    ↓
+    JOIN
+    ↓
+    WHERE
+    ↓
+    GROUP BY
+    ↓
+    HAVING
+    ↓
+    SELECT
+    ↓
+    DISTINCT
+    ↓
+    ORDER BY
+    ↓
+    LIMIT
+
+Example:
+    SELECT DISTINCT department,
+        COUNT(*)
+    FROM employees
+    WHERE salary > 50000
+    GROUP BY department
+    HAVING COUNT(*) > 10
+    ORDER BY COUNT(*) DESC
+    LIMIT 5;
+
+    Execution:
+        1. FROM employees
+        2. Filter salary > 50000
+        3. Group departments
+        4. Remove groups < 10
+        5. Select columns
+        6. Remove duplicates
+        7. Sort
+        8. Return top 5
+
+Index Impact Summary
+    | Operation              | Without Index | With Index   |
+    | ---------------------- | ------------- | ------------ |
+    | Search one row         | O(N)          | O(log N)     |
+    | Range search           | O(N)          | O(log N + M) |
+    | Sorting indexed column | O(N log N)    | O(N)         |
+    | Insert                 | O(1)          | O(log N)     |
+    | Update indexed column  | O(1)          | O(log N)     |
+    | Delete                 | O(N)          | O(log N)     |
+
+ Interview Takeaways
+    1. SELECT without WHERE → Full table scan O(N)
+    2. WHERE on indexed column → O(log N)
+    3. DISTINCT/GROUP BY/ORDER BY usually need sorting
+    → O(N log N)
+    4. LIKE '%text%' cannot use normal index
+    → O(N)
+    5. JOIN complexity depends on indexes
+    6. LIMIT is fast only without large OFFSET
+    7. Index improves reads but slows INSERT/UPDATE/DELETE

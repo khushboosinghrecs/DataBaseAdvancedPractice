@@ -1,0 +1,115 @@
+CASE
+
+What?
+- CASE adds conditional logic inside SQL queries (like if/else).
+- It evaluates conditions row-by-row and returns a value.
+
+Syntax:
+CASE
+  WHEN condition THEN result
+  WHEN condition THEN result
+  ELSE result
+END
+
+Searched CASE
+- Evaluates conditions in order and returns the first TRUE result.
+Example:
+    SELECT title,
+      CASE
+        WHEN duration < 180 THEN 'Short'
+        WHEN duration <= 300 THEN 'Medium'
+        ELSE 'Long'
+      END AS category
+    FROM tracks;
+
+Important:
+- WHEN conditions are checked top to bottom; the first match wins.
+- If no condition matches, `ELSE` is returned (or NULL if missing).
+
+Condition Order
+- Put specific conditions before general ones to avoid incorrect matches.
+Example (wrong order):
+    CASE
+      WHEN duration <= 300 THEN 'Medium'
+      WHEN duration < 180 THEN 'Short'
+    END  -- a 100s track becomes 'Medium'
+
+CASE with Multiple Conditions
+- WHEN can use multiple columns, AND/OR, and functions.
+Example:
+    SELECT name,
+      CASE
+        WHEN subscription = 'premium' AND signup_date < '2021-01-01' THEN 'Loyal Premium'
+        WHEN subscription = 'premium' THEN 'Premium'
+        ELSE 'Free'
+      END AS user_type
+    FROM users;
+
+CASE with NULL
+- CASE follows three-valued logic; NULL comparisons return UNKNOWN.
+Wrong:
+    WHEN country = NULL THEN 'Unknown'
+Correct:
+    WHEN country IS NULL THEN 'Unknown'
+
+Simple CASE
+- Compares one expression against multiple values.
+Syntax:
+    CASE column
+      WHEN value1 THEN result1
+      WHEN value2 THEN result2
+      ELSE result
+    END
+Example:
+    CASE subscription
+      WHEN 'free' THEN 'Basic'
+      WHEN 'premium' THEN 'Paid'
+      ELSE 'Other'
+    END
+- Limitation: uses `=` internally and cannot match NULL (use searched CASE for NULL checks).
+
+Searched CASE vs Simple CASE
+- Simple CASE: check one column against fixed values.
+- Searched CASE: multiple conditions, ranges, and NULL checks.
+
+Usage Patterns
+- CASE in SELECT: create calculated columns.
+Example:
+    SELECT name,
+      CASE WHEN age >= 18 THEN 'Adult' ELSE 'Minor' END AS category
+    FROM users;
+
+- CASE in WHERE: dynamic filtering.
+Example:
+    WHERE duration >= CASE WHEN duration < 180 THEN 60 ELSE duration * 0.5 END
+
+- CASE in ORDER BY: custom sort ordering.
+Example:
+    ORDER BY CASE subscription WHEN 'family' THEN 1 WHEN 'premium' THEN 2 WHEN 'free' THEN 3 END
+
+- CASE in GROUP BY: create custom groups (repeat CASE expression or use a subquery).
+
+Nested CASE
+- CASE can be nested, but avoid deep nesting; prefer combining conditions.
+
+Conditional Aggregation
+- Use CASE inside aggregates to count or sum conditionally.
+Example:
+    SELECT COUNT(*) AS total,
+      COUNT(CASE WHEN subscription = 'premium' THEN 1 END) AS premium_users
+    FROM users;
+
+    SELECT SUM(CASE WHEN status = 'completed' THEN amount ELSE 0 END) AS revenue FROM payments;
+
+FILTER Alternative (PostgreSQL)
+- `COUNT(*) FILTER (WHERE subscription = 'premium')` is cleaner but PostgreSQL specific; CASE works across databases.
+
+CASE Evaluation Flow
+1. Check first WHEN; if TRUE return THEN value.
+2. Otherwise check next WHEN.
+3. If no match, return ELSE (or NULL if missing).
+
+Interview Takeaway
+- CASE adds conditional logic; conditions evaluate top-to-bottom and the first TRUE wins.
+- Always handle NULL with `IS NULL`.
+- Use CASE in aggregates for conditional calculations; prefer simple CASE for fixed-value checks and searched CASE for complex logic.
